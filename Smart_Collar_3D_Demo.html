@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Cattle Collar – Interactive 3D Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{
+  --bg:#0c1812; --panel:#14261d; --panel2:#1a3026; --line:#2a4536; --text:#e8f0e8; --muted:#a3b9aa;
+  --amber:#e3a72f; --green:#8db580; --accent:#2f6b4f; --red:#ef6a57; --blue:#5fa0ff;
+  --head:'Space Grotesk',system-ui,sans-serif; --body:'Inter',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.5}
+h1,h2,h3{font-family:var(--head);margin:0}
+button{font-family:inherit}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+header.top{padding:22px 28px 6px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+header.top h1{font-size:clamp(22px,3vw,30px)}
+header.top p{margin:0;color:var(--muted);font-size:15px;max-width:720px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;color:var(--amber)}
+.layout{display:flex;flex-wrap:wrap;gap:22px;padding:14px 28px 28px;align-items:flex-start}
+.left{flex:1 1 640px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.right{flex:0 0 380px;display:flex;flex-direction:column;gap:12px;align-items:center;margin:0 auto;position:sticky;top:10px}
+
+/* pipeline strip */
+.pipe{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.pipe .st{flex:1 1 110px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;flex-direction:column;transition:background .25s,border-color .25s,transform .25s}
+.pipe .st b{font-family:var(--head);font-size:14px}
+.pipe .st span{font-size:12px;color:var(--muted)}
+.pipe .st.on{background:#245238;border-color:var(--green);transform:translateY(-2px)}
+.pipe .st.on span{color:#d6e8d0}
+.pipe .st.end.on{background:#6b4d12;border-color:var(--amber)}
+
+/* stage */
+.stage{position:relative;height:clamp(430px,52vw,640px);border-radius:18px;overflow:hidden;border:1px solid var(--line);background:#102219;touch-action:none;cursor:grab}
+.stage.drag{cursor:grabbing}
+.stage.pick{cursor:pointer}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.lab{position:absolute;transform:translate(-50%,-100%);font-size:12px;font-weight:600;background:rgba(10,20,15,.82);border:1px solid #3d5e4a;border-radius:999px;padding:3px 10px 3px 8px;display:flex;gap:6px;align-items:center;white-space:nowrap;opacity:0;transition:opacity .25s}
+.lab.show{opacity:1}
+.lab i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.fwbadge{position:absolute;left:14px;top:14px;background:rgba(10,20,15,.82);border:1px solid #3d5e4a;border-radius:12px;padding:8px 12px;font-size:13px;display:flex;flex-direction:column;gap:2px;min-width:190px}
+.fwbadge b{font-family:var(--head);font-size:15px}
+.fwbadge .ma{color:var(--muted);font-size:12px}
+.fwbadge .bar{height:4px;border-radius:2px;background:#25402f;margin-top:5px;overflow:hidden}
+.fwbadge .bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .1s linear}
+.viewbtns{position:absolute;right:12px;top:12px;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60%}
+.sm{background:rgba(10,20,15,.82);color:var(--text);border:1px solid #3d5e4a;border-radius:8px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;min-height:36px}
+.sm:hover{border-color:var(--green)}
+.sm[aria-pressed="true"],.sm.act{background:var(--amber);border-color:var(--amber);color:#1b2a1f}
+.inspect{position:absolute;left:14px;bottom:14px;width:min(340px,calc(100% - 28px));background:rgba(10,20,15,.9);border:1px solid #3d5e4a;border-radius:14px;padding:12px 14px;font-size:13px}
+.inspect h3{font-size:16px;display:flex;align-items:center;gap:8px}
+.inspect h3 i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.inspect p{margin:4px 0 0;color:var(--muted)}
+.inspect dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:2px 12px}
+.inspect dt{color:var(--muted)}
+.inspect dd{margin:0;font-variant-numeric:tabular-nums}
+.inspect .live{margin-top:8px;padding:6px 10px;border-radius:8px;background:#0b1a12;border:1px solid #28402f;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12.5px;color:#c8f0c0}
+.hint{position:absolute;right:14px;bottom:12px;font-size:12px;color:var(--muted);pointer-events:none;text-align:right}
+.nogl{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+
+/* controls */
+.controls{display:flex;flex-wrap:wrap;gap:14px}
+.cc{flex:1 1 300px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 16px 18px;display:flex;flex-direction:column;gap:12px}
+.cc h2{font-size:16px}
+.cc p.sub{margin:-6px 0 0;font-size:13px;color:var(--muted)}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px;display:inline-flex;gap:8px;align-items:center}
+.chip:hover{border-color:var(--green)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.chip[aria-pressed="true"]{background:var(--amber);border-color:var(--amber);color:#1b2a1f}
+.chip.danger[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#2a0d08}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:var(--panel2);color:var(--text);border:0;padding:9px 14px;font-size:14px;font-weight:600;cursor:pointer;min-height:44px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--amber);color:#1b2a1f}
+.row{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.row label{font-size:13px;color:var(--muted)}
+input[type=range]{accent-color:var(--amber);width:170px;min-height:28px}
+
+/* phone */
+.phone{width:372px;height:min(760px,calc(100vh - 70px));min-height:560px;border-radius:50px;background:#06100b;padding:11px;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 2px #2a3c32;position:relative;flex:none}
+.screen{width:100%;height:100%;border-radius:40px;background:#f2f6ef;color:#14231b;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.notch{position:absolute;left:50%;top:9px;width:92px;height:24px;margin-left:-46px;background:#06100b;border-radius:14px;z-index:5}
+.sbar{height:42px;flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:0 26px 4px;font-size:13px;font-weight:600}
+.sbar .ic{display:flex;gap:5px;align-items:center}
+.appbar{padding:6px 16px 10px;display:flex;justify-content:space-between;align-items:center;flex:none}
+.appbar h2{font-size:19px;color:#14231b}
+.appbar small{display:block;font-size:12px;color:#4a5a51;margin-top:-2px}
+.conn{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#d8ecd0;color:#1d4d2c;display:flex;gap:6px;align-items:center}
+.conn i{width:8px;height:8px;border-radius:50%;background:#2f9a55;display:inline-block}
+.conn.off{background:#e6e9e6;color:#555}
+.conn.off i{background:#999}
+.content{flex:1;overflow-y:auto;padding:0 14px 12px;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin}
+.view{display:none;flex-direction:column;gap:12px}
+.view.on{display:flex}
+.banner{border-radius:16px;padding:12px 14px;display:flex;gap:12px;align-items:center;transition:background .3s}
+.banner .bi{flex:none;width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.55)}
+.banner b{font-family:var(--head);font-size:16px;display:block;line-height:1.2}
+.banner span{font-size:13px}
+.banner.ok{background:#d6ecd0;color:#173b24}
+.banner.watch{background:#dbe8fb;color:#17325c}
+.banner.heat{background:#fbe5b5;color:#5a3a02}
+.banner.fever{background:#f9cfc8;color:#6a1608}
+.banner.low{background:#fbe5b5;color:#5a3a02}
+.banner.off{background:#e1e5e1;color:#3c453f}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border:1px solid #dbe6d6;border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.tile .k{font-size:12px;color:#4a5a51;font-weight:600}
+.tile .v{font-family:var(--head);font-size:30px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile .v small{font-size:15px;font-weight:500;color:#4a5a51}
+.tile .s{font-size:12px;color:#4a5a51}
+.tile.flash{animation:flash .9s ease}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(47,107,79,.65)}100%{box-shadow:0 0 0 14px rgba(47,107,79,0)}}
+.scale{position:relative;height:8px;border-radius:4px;background:linear-gradient(90deg,#9cc4f0 0,#9cc4f0 25%,#8fd19e 25%,#8fd19e 57.5%,#f3c46a 57.5%,#f3c46a 62.5%,#ef8d7c 62.5%);margin:8px 0 2px}
+.scale i{position:absolute;top:-4px;width:4px;height:16px;border-radius:2px;background:#14231b;transform:translateX(-2px);transition:left .5s}
+.gauge{display:flex;align-items:center;gap:10px}
+.gauge svg{flex:none}
+.sig{display:flex;gap:3px;align-items:flex-end;height:20px}
+.sig i{width:5px;background:#cdd8cb;border-radius:2px;display:block}
+.sig i.on{background:#2f6b4f}
+.bat{height:10px;border-radius:5px;background:#e1e8de;overflow:hidden;margin-top:4px}
+.bat i{display:block;height:100%;background:#2f9a55;transition:width .4s,background .3s}
+.card{background:#fff;border:1px solid #dbe6d6;border-radius:16px;padding:12px 14px}
+.card h3{font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+.card h3 small{font-family:var(--body);font-weight:500;color:#4a5a51;font-size:12px}
+canvas.ch{width:100%;height:110px;display:block}
+.alerts{display:flex;flex-direction:column;gap:8px}
+.al{display:flex;gap:10px;align-items:flex-start;font-size:13px}
+.al i{flex:none;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.al b{display:block;font-size:13px}
+.al span{color:#4a5a51;font-size:12px}
+.empty{font-size:13px;color:#4a5a51}
+.herd{display:flex;flex-direction:column;gap:8px}
+.cow{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #dbe6d6;border-radius:14px;padding:10px 12px;font-size:13px;width:100%;text-align:left;color:inherit;cursor:pointer}
+.cow.live{border-color:#2f6b4f;box-shadow:0 0 0 2px #cfe5c8}
+.cow .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.cow b{font-size:14px}
+.cow .m{margin-left:auto;text-align:right;font-variant-numeric:tabular-nums;color:#4a5a51;font-size:12px}
+.fwsteps{display:flex;gap:6px;flex-wrap:wrap}
+.fwsteps span{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;background:#e4ebe1;color:#4a5a51}
+.fwsteps span.on{background:#2f6b4f;color:#fff}
+.log{background:#0b1a12;color:#c8f0c0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;line-height:1.5;border-radius:12px;padding:10px 12px;height:210px;overflow-y:auto;white-space:pre-wrap}
+.log .t{color:#6f9a7e}
+.log .w{color:#f3c46a}
+.log .e{color:#ff9c8c}
+.tabbar{display:flex;border-top:1px solid #d5e3cf;background:#fff;flex:none;padding-bottom:6px}
+.tabbar button{flex:1;background:none;border:0;padding:10px 0 6px;font-size:12px;font-weight:600;color:#6a7a70;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:52px}
+.tabbar button[aria-selected="true"]{color:#1f5a3a}
+.toast{opacity:0;visibility:hidden;position:absolute;left:12px;right:12px;top:46px;background:#14231b;color:#fff;border-radius:16px;padding:10px 14px;font-size:13px;z-index:6;transform:translateY(-60px);transition:transform .35s,opacity .35s,visibility .35s;box-shadow:0 8px 20px rgba(0,0,0,.35);display:flex;gap:10px;align-items:center}
+.toast.show{transform:none;opacity:1;visibility:visible}
+.toast i{width:10px;height:10px;border-radius:50%;flex:none}
+.toast b{display:block;font-size:13px}
+.toast span{font-size:12px;color:#c3d3c8}
+.note{font-size:12.5px;color:var(--muted);max-width:372px;margin:0;text-align:center}
+footer{padding:6px 28px 28px;color:var(--muted);font-size:13px}
+@media (max-width:1060px){.right{flex-basis:100%}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div>
+    <div class="eyebrow">AIR UNIVERSITY · MECHATRONICS · PROJECT DEMO</div>
+    <h1>Smart Cattle Health Monitoring Collar</h1>
+  </div>
+  <p>A working model of the collar. Pick what the cow is doing and watch the sensors react, the ESP32 wake, read, send and sleep, and the farmer's app update.</p>
+</header>
+
+<main class="layout">
+  <section class="left">
+    <div class="pipe" id="pipe" aria-label="Data path">
+      <div class="st"><b>1 · Sensors</b><span>Neck temp + motion</span></div>
+      <div class="st"><b>2 · ESP32</b><span>Reads and scores</span></div>
+      <div class="st"><b>3 · Wi-Fi</b><span>Farm router</span></div>
+      <div class="st"><b>4 · Cloud</b><span>Firebase / MQTT</span></div>
+      <div class="st end"><b>5 · Farmer app</b><span>Cow list + alerts</span></div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="gl" aria-label="Interactive 3D model of a cow wearing the smart collar"></canvas>
+      <div class="labels" id="labels"></div>
+      <div class="fwbadge" id="fwbadge" aria-live="off">
+        <span class="ma">ESP32 STATE</span><b id="fwName">Deep sleep</b><span class="ma" id="fwMa">0.01 mA</span>
+        <div class="bar"><i id="fwBar"></i></div>
+      </div>
+      <div class="viewbtns">
+        <button type="button" class="sm act" id="vCow">Whole cow</button>
+        <button type="button" class="sm" id="vCollar">Collar</button>
+        <button type="button" class="sm" id="vInside">Inside</button>
+      </div>
+      <div class="inspect" id="inspect"></div>
+      <div class="hint">Drag to orbit · scroll to zoom<br>Click any part to inspect</div>
+      <div class="nogl" id="nogl">The 3D viewer needs WebGL and an internet connection to load the 3D library. The app on the right still runs.</div>
+    </div>
+
+    <div class="controls">
+      <div class="cc">
+        <h2>1 · What is the cow doing?</h2>
+        <p class="sub">The 3D cow moves, the sensors measure it, the app shows the result.</p>
+        <div class="btnrow" id="behBtns">
+          <button type="button" class="chip" data-b="stand" aria-pressed="true"><i style="background:#8db580"></i>Standing</button>
+          <button type="button" class="chip" data-b="walk" aria-pressed="false"><i style="background:#5fa0ff"></i>Walking</button>
+          <button type="button" class="chip" data-b="graze" aria-pressed="false"><i style="background:#7bd389"></i>Grazing</button>
+          <button type="button" class="chip" data-b="lie" aria-pressed="false"><i style="background:#b6a7ff"></i>Lying down</button>
+          <button type="button" class="chip" data-b="heat" aria-pressed="false"><i style="background:#e3a72f"></i>In heat</button>
+          <button type="button" class="chip danger" data-b="fever" aria-pressed="false"><i style="background:#ef6a57"></i>Fever</button>
+        </div>
+      </div>
+      <div class="cc">
+        <h2>2 · Look at the collar</h2>
+        <div class="row">
+          <div class="seg" role="group" aria-label="Case view">
+            <button type="button" data-m="closed" aria-pressed="true">Closed</button>
+            <button type="button" data-m="open" aria-pressed="false">Open</button>
+            <button type="button" data-m="xray" aria-pressed="false">X-ray</button>
+          </div>
+          <button type="button" class="chip" id="bLabels" aria-pressed="false">Labels</button>
+          <button type="button" class="chip" id="bSpin" aria-pressed="false">Auto-rotate</button>
+        </div>
+        <div class="row"><label for="explode">Exploded view</label><input type="range" id="explode" min="0" max="100" value="0"></div>
+        <div class="btnrow" id="partBtns">
+          <button type="button" class="chip" data-p="esp32"><i style="background:#2E8B57"></i>ESP32</button>
+          <button type="button" class="chip" data-p="mpu"><i style="background:#2F6FD6"></i>MPU6050</button>
+          <button type="button" class="chip" data-p="ds18b20"><i style="background:#C9CED3"></i>DS18B20</button>
+          <button type="button" class="chip" data-p="battery"><i style="background:#D9822B"></i>18650</button>
+          <button type="button" class="chip" data-p="tp4056"><i style="background:#C0392B"></i>TP4056</button>
+        </div>
+      </div>
+      <div class="cc">
+        <h2>3 · Try things that go wrong</h2>
+        <div class="row">
+          <label>Demo speed</label>
+          <div class="seg" role="group" aria-label="Demo speed">
+            <button type="button" data-s="1" aria-pressed="true">1×</button>
+            <button type="button" data-s="2" aria-pressed="false">2×</button>
+            <button type="button" data-s="4" aria-pressed="false">4×</button>
+          </div>
+        </div>
+        <div class="btnrow">
+          <button type="button" class="chip danger" id="bOff" aria-pressed="false">Out of Wi-Fi range</button>
+          <button type="button" class="chip" id="bLow">Drain battery to 15%</button>
+          <button type="button" class="chip" id="bChg" aria-pressed="false">Plug in charger</button>
+        </div>
+        <p class="sub">Demo cycle is 10 s so you can see everything. The real collar wakes about once every 60 s.</p>
+      </div>
+    </div>
+  </section>
+
+  <aside class="right">
+    <div class="phone">
+      <div class="notch"></div>
+      <div class="screen">
+        <div class="toast" id="toast" role="status"><i id="toastDot"></i><div><b id="toastT"></b><span id="toastS"></span></div></div>
+        <div class="sbar"><span id="clock">9:41</span><span class="ic"><svg width="16" height="12" viewBox="0 0 16 12" aria-hidden="true"><path d="M1 4.5a10 10 0 0 1 14 0M3.5 7a6.5 6.5 0 0 1 9 0M6 9.5a3 3 0 0 1 4 0" fill="none" stroke="#14231b" stroke-width="1.6" stroke-linecap="round"/></svg><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><rect x=".5" y=".5" width="20" height="11" rx="3" fill="none" stroke="#14231b"/><rect x="2" y="2" width="14" height="8" rx="1.5" fill="#14231b"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="#14231b"/></svg></span></div>
+        <div class="appbar">
+          <div><h2 id="appTitle">Cow #101 · Bella</h2><small>HerdWatch · Green Acres Farm</small></div>
+          <div class="conn" id="conn"><i></i><span id="connT">Live</span></div>
+        </div>
+        <div class="content">
+          <!-- COW VIEW -->
+          <div class="view on" id="v-cow">
+            <div class="banner ok" id="banner"><div class="bi" id="bannerIcon"></div><div><b id="banT">Healthy</b><span id="banS">All readings normal</span></div></div>
+            <div class="tiles">
+              <div class="tile" id="tTemp"><span class="k">Neck temperature</span><span class="v"><span id="vTemp">38.6</span><small> °C</small></span>
+                <div class="scale"><i id="sTemp" style="left:50%"></i></div><span class="s" id="sTempT">Normal 38.0–39.3</span></div>
+              <div class="tile" id="tAct"><span class="k">Activity score</span>
+                <div class="gauge"><svg width="76" height="76" viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="34" fill="none" stroke="#e1e8de" stroke-width="9"/><circle id="gArc" cx="42" cy="42" r="34" fill="none" stroke="#2f6b4f" stroke-width="9" stroke-linecap="round" stroke-dasharray="0 214" transform="rotate(-90 42 42)"/></svg>
+                <div><span class="v" id="vAct">14</span><span class="s" style="display:block" id="vActT">Low</span></div></div></div>
+              <div class="tile"><span class="k">Battery</span><span class="v"><span id="vBat">87</span><small> %</small></span><div class="bat"><i id="bBat" style="width:87%"></i></div><span class="s" id="vBatS">About 9 days left</span></div>
+              <div class="tile"><span class="k">Signal</span><div class="sig" id="sig"><i style="height:6px"></i><i style="height:11px"></i><i style="height:16px"></i><i style="height:20px"></i></div><span class="s" id="vRssi">-60 dBm</span><span class="s" id="vSeen">Updated now</span></div>
+            </div>
+            <div class="card"><h3>Temperature <small>last readings · band 38.0–39.3</small></h3><canvas class="ch" id="cTemp"></canvas></div>
+            <div class="card"><h3>Activity <small>score per reading</small></h3><canvas class="ch" id="cAct"></canvas></div>
+            <div class="card"><h3>Alerts</h3><div class="alerts" id="alerts"><div class="empty">No alerts yet.</div></div></div>
+          </div>
+          <!-- HERD VIEW -->
+          <div class="view" id="v-herd">
+            <div class="card"><h3>Herd today <small id="herdSum"></small></h3><div class="herd" id="herd"></div></div>
+            <p class="empty">Only Bella's collar is live in this demo. The other cows are example data.</p>
+          </div>
+          <!-- DEVICE VIEW -->
+          <div class="view" id="v-dev">
+            <div class="card"><h3>Collar firmware <small id="devCycle">cycle 0</small></h3><div class="fwsteps" id="fwsteps"><span>Wake</span><span>Read</span><span>Score</span><span>Send</span><span>Sleep</span></div></div>
+            <div class="card"><h3>Accelerometer burst <small>MPU6050 · g</small></h3><canvas class="ch" id="cAcc"></canvas><span class="empty" id="accNote">The sensor only samples while the ESP32 is awake.</span></div>
+            <div class="card"><h3>Power <small>demo clock</small></h3>
+              <div class="tiles"><div class="tile" style="padding:8px 12px"><span class="k">Current now</span><span class="v" style="font-size:22px"><span id="vmA">0.01</span><small> mA</small></span></div>
+              <div class="tile" style="padding:8px 12px"><span class="k">Cell voltage</span><span class="v" style="font-size:22px"><span id="vVolt">4.05</span><small> V</small></span></div></div>
+              <span class="empty" id="duty" style="display:block;margin-top:6px"></span></div>
+            <div class="card"><h3>Serial monitor <small>115200 baud</small></h3><div class="log" id="log" role="log"></div></div>
+          </div>
+        </div>
+        <div class="tabbar" role="tablist">
+          <button type="button" role="tab" aria-selected="true" data-v="cow"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 12l8-7 8 7M6 10v9h12v-9"/></svg>Cow</button>
+          <button type="button" role="tab" aria-selected="false" data-v="herd"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>Herd</button>
+          <button type="button" role="tab" aria-selected="false" data-v="dev"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3"/></svg>Collar</button>
+        </div>
+      </div>
+    </div>
+    <p class="note">Temperature, activity, battery and signal come from the simulated collar. Battery life is an estimate for a 2000 mAh cell with a 60 s cycle.</p>
+  </aside>
+</main>
+<footer>Muhammad Hassan (2600754) · Waiza Jabbar (2600751) · Mechatronics Engineering, Air University · Inspired by Cowlar Dairy</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id)};
+var clamp=function(v,a,b){return Math.max(a,Math.min(b,v))};
+var lerp=function(a,b,t){return a+(b-a)*t};
+function gauss(){var u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+
+/* =====================================================================
+   SIMULATION STATE
+   ===================================================================== */
+var BEH={
+  stand:{label:'Standing',temp:38.6,act:14,pitch:0,bob:.02,bobF:.6,chew:0,walk:0,toss:0,drop:0,shiver:0},
+  walk: {label:'Walking', temp:38.8,act:52,pitch:.05,bob:.10,bobF:1.8,chew:0,walk:1,toss:0,drop:0,shiver:0},
+  graze:{label:'Grazing', temp:38.7,act:30,pitch:.95,bob:.03,bobF:.8,chew:1,walk:.12,toss:0,drop:0,shiver:0},
+  lie:  {label:'Lying down',temp:38.4,act:4,pitch:.3,bob:0,bobF:.3,chew:.45,walk:0,toss:0,drop:1,shiver:0},
+  heat: {label:'In heat', temp:39.0,act:92,pitch:-.05,bob:.14,bobF:2.6,chew:0,walk:.75,toss:1,drop:0,shiver:0},
+  fever:{label:'Fever',   temp:40.3,act:7,pitch:.7,bob:0,bobF:.3,chew:0,walk:0,toss:0,drop:.2,shiver:1}
+};
+var PHASES=[['wake',.08],['read',.17],['score',.10],['send',.20],['sleep',.45]];
+var MA={wake:42,read:58,score:50,send:165,sleep:.01};
+var PERIOD=10;
+var S={
+  beh:'stand',tempNow:38.6,actNow:14,batt:87,speed:1,offline:false,charging:false,dead:false,
+  cy:0,phase:'sleep',phaseIdx:4,cycles:0,mA:.01,
+  cur:{temp:38.6,act:14,vbat:4.0},buffer:[],burst:[],
+  hist:[],alerts:[],status:'ok',hotStreak:0,feverStreak:0,
+  lastRecv:Date.now(),missed:0,rssi:-60,live:{ax:0,ay:0,az:1},
+  mode:'closed',explode:0,labels:false,selected:null,tab:'cow'
+};
+var T=null; /* 3D handle, set when three.js is ready */
+
+/* =====================================================================
+   SMALL HELPERS (log, pipeline, toast)
+   ===================================================================== */
+function hhmmss(d){d=d||new Date();return [d.getHours(),d.getMinutes(),d.getSeconds()].map(function(n){return String(n).padStart(2,'0')}).join(':')}
+function log(msg,cls){
+  var el=$('log');var line=document.createElement('div');
+  line.innerHTML='<span class="t">['+hhmmss()+']</span> '+(cls?'<span class="'+cls+'">'+msg+'</span>':msg);
+  el.appendChild(line);while(el.childNodes.length>80)el.removeChild(el.firstChild);el.scrollTop=el.scrollHeight;
+}
+function setPipe(i){var n=$('pipe').children;for(var k=0;k<n.length;k++)n[k].classList.toggle('on',k===i)}
+var toastTimer=0;
+function toast(title,sub,color){
+  $('toastT').textContent=title;$('toastS').textContent=sub;$('toastDot').style.background=color;
+  $('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(function(){$('toast').classList.remove('show')},3800);
+}
+
+/* =====================================================================
+   FIRMWARE CYCLE
+   ===================================================================== */
+function enterPhase(name,dur){
+  S.phase=name;S.mA=MA[name];
+  var names={wake:'Waking up',read:'Reading sensors',score:'Scoring activity',send:'Sending over Wi-Fi',sleep:'Deep sleep'};
+  $('fwName').textContent=names[name];
+  [].forEach.call($('fwsteps').children,function(c,i){c.classList.toggle('on',PHASES[i][0]===name)});
+  if(name==='wake'){
+    S.cycles++;$('devCycle').textContent='cycle '+S.cycles;
+    log('timer wakeup · cycle #'+S.cycles);
+    if(T){T.glow('esp32',[1,.7,.2],1);T.led('lid',0xe3a72f,1)}
+    setPipe(1);
+  }else if(name==='read'){
+    S.burst=[];
+    S.cur.temp=+(S.tempNow+gauss()*.04).toFixed(2);
+    log('DS18B20 (GPIO4) → '+S.cur.temp.toFixed(2)+' °C');
+    log('MPU6050 (I2C 0x68) burst sampling');
+    if(T){T.glow('ds18b20',[1,.45,.2],1);T.glow('mpu',[.3,.55,1],1)}
+    setPipe(0);
+  }else if(name==='score'){
+    var b=S.burst,m=0;
+    for(var i=0;i<b.length;i++){m+=Math.abs(Math.sqrt(b[i][0]*b[i][0]+b[i][1]*b[i][1]+b[i][2]*b[i][2])-1)}
+    m=b.length?m/b.length:0;
+    S.cur.act=clamp(Math.round(m*125+gauss()*1.2),0,100);
+    S.cur.vbat=voltage(S.batt);
+    log('activity score = '+S.cur.act+' (from '+b.length+' samples)');
+    log('battery ADC (GPIO34) → '+S.cur.vbat.toFixed(2)+' V · '+Math.round(S.batt)+'%');
+    if(T){T.glow('esp32',[1,.7,.2],1)}
+    setPipe(1);
+  }else if(name==='send'){
+    var rd={t:new Date(),temp:S.cur.temp,act:S.cur.act,batt:Math.round(S.batt)};
+    S.buffer.push(rd);
+    setPipe(2);
+    if(S.offline){
+      log('Wi-Fi: no router in range · kept '+S.buffer.length+' reading(s) in memory','w');
+      if(T){T.glow('esp32',[1,.3,.2],1)}
+      S.missed++;
+    }else{
+      var n=S.buffer.length;
+      log('Wi-Fi connected ('+Math.round(S.rssi)+' dBm) · POST /cows/101 ×'+n+' → 200 OK');
+      if(T){T.glow('esp32',[.4,1,.5],1);T.packet(Math.min(1.1,dur*.75),n>1)}
+      var batch=S.buffer.splice(0,S.buffer.length);
+      var arrive=Math.min(1.1,dur*.75)*1000;
+      setTimeout(function(){setPipe(3)},arrive);
+      setTimeout(function(){setPipe(4);appReceive(batch)},arrive+450);
+      S.missed=0;
+    }
+  }else if(name==='sleep'){
+    log('deep sleep (demo '+PERIOD/S.speed+' s, real 60 s)');
+    if(T){T.led('lid',0xe3a72f,.15)}
+  }
+}
+function voltage(p){return 3.0+1.2*Math.pow(clamp(p,0,100)/100,.75)}
+function stepCycle(dt){
+  if(S.dead)return;
+  var per=PERIOD;
+  S.cy+=dt*S.speed;
+  if(S.cy>=per)S.cy-=per;
+  var f=S.cy/per,acc=0,idx=PHASES.length-1,pf=0;
+  for(var i=0;i<PHASES.length;i++){
+    if(f<acc+PHASES[i][1]){idx=i;pf=(f-acc)/PHASES[i][1];break}
+    acc+=PHASES[i][1];
+  }
+  if(idx!==S.phaseIdx){S.phaseIdx=idx;enterPhase(PHASES[idx][0],PHASES[idx][1]*per/S.speed)}
+  $('fwBar').style.width=Math.round(pf*100)+'%';
+}
+
+/* =====================================================================
+   SENSOR SIMULATION (runs every frame)
+   ===================================================================== */
+var simT=0;
+function stepSim(dt){
+  simT+=dt;
+  var b=BEH[S.beh];
+  S.tempNow+=(b.temp-S.tempNow)*(1-Math.exp(-dt*.28));
+  S.actNow+=(b.act-S.actNow)*(1-Math.exp(-dt*.9));
+  /* battery */
+  if(!S.dead&&!S.charging)S.batt=Math.max(0,S.batt-dt*.012*S.speed);
+  if(S.charging&&S.batt<100)S.batt=Math.min(100,S.batt+dt*1.2);
+  if(S.batt<=0.4&&!S.dead){S.dead=true;S.mA=0;$('fwName').textContent='Battery empty';log('battery empty · collar shut down','e');if(T)T.led('lid',0,0)}
+  if(S.dead&&S.batt>2){S.dead=false;S.phaseIdx=-1;log('power restored · rebooting');}
+  /* signal */
+  S.rssi+=(-60+Math.sin(simT*.2)*5-S.rssi)*.02;
+  /* live accelerometer (physical motion of the collar) */
+  var amp=S.actNow/100*1.6,w=2*Math.PI*(1.2+S.actNow/40);
+  S.live.ax=amp*(.7*Math.sin(simT*w)+.3*(Math.random()*2-1))*.9;
+  S.live.ay=amp*(.6*Math.sin(simT*w*.7+1)+.4*(Math.random()*2-1))*.8;
+  S.live.az=1+amp*(.7*Math.sin(simT*w*1.3+2)+.3*(Math.random()*2-1));
+  if(S.phase==='read'&&!S.dead){S.burst.push([S.live.ax,S.live.ay,S.live.az]);if(S.burst.length>90)S.burst.shift()}
+  /* current displayed smoothly */
+  if(S.mAshow==null)S.mAshow=S.mA;S.mAshow+=(S.mA-S.mAshow)*.25;
+}
+
+/* =====================================================================
+   APP (phone)
+   ===================================================================== */
+var STAT={
+  ok:{cls:'ok',t:'Healthy',s:'All readings are normal',c:'#2f9a55'},
+  watch:{cls:'watch',t:'Watching',s:'',c:'#3d7de0'},
+  heat:{cls:'heat',t:'Possible heat',s:'',c:'#e3a72f'},
+  fever:{cls:'fever',t:'Fever alert',s:'',c:'#ef6a57'},
+  low:{cls:'low',t:'Battery low',s:'Recharge the collar soon',c:'#e3a72f'},
+  off:{cls:'off',t:'No signal',s:'',c:'#888'}
+};
+function icon(cls){
+  var p={ok:'<path d="M5 12l5 5 9-10"/>',watch:'<circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/>',heat:'<path d="M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-6 1-9z"/>',fever:'<path d="M12 3v11M9 14a3.5 3.5 0 1 0 6 0"/><circle cx="12" cy="17" r="2"/>',low:'<rect x="4" y="8" width="14" height="9" rx="2"/><path d="M20 11v3"/>',off:'<path d="M3 3l18 18M2 8.5a15 15 0 0 1 6-3.5M22 8.5a15 15 0 0 0-8-4M5 12.5a10 10 0 0 1 3-2M19 12.5a10 10 0 0 0-3-2M9 16a5 5 0 0 1 6 0"/>'}[cls]||'';
+  return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14231b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>';
+}
+function appReceive(batch){
+  S.lastRecv=Date.now();
+  batch.forEach(function(r){S.hist.push(r);if(S.hist.length>30)S.hist.shift()});
+  var last=batch[batch.length-1];
+  S.hotStreak=last.act>=80?S.hotStreak+1:0;
+  S.feverStreak=last.temp>=39.5?S.feverStreak+1:0;
+  evalStatus(last,true);
+  ['tTemp','tAct'].forEach(function(id){var e=$(id);e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')});
+  renderApp(last);
+}
+function evalStatus(last,fresh){
+  var st='ok',sub=STAT.ok.s,off=Date.now()-S.lastRecv>3.2*PERIOD/S.speed*1000+1500;
+  if(off){st='off';sub='No data for '+Math.round((Date.now()-S.lastRecv)/1000)+' s'}
+  else if(S.feverStreak>=2){st='fever';sub=last.temp.toFixed(1)+' °C is above the 39.3 °C limit (2 readings in a row)'}
+  else if(S.hotStreak>=2){st='heat';sub='Activity '+last.act+' is far above normal (2 readings in a row)'}
+  else if(S.feverStreak===1){st='watch';sub='Temperature '+last.temp.toFixed(1)+' °C is high. Checking the next reading.'}
+  else if(S.hotStreak===1){st='watch';sub='Activity '+last.act+' is high. Checking the next reading.'}
+  else if(last&&last.batt<20){st='low';sub='Battery at '+last.batt+'%. Recharge the collar soon'}
+  if(st!==S.status){
+    var prev=S.status;S.status=st;
+    var info=STAT[st];
+    if(st==='fever'||st==='heat'||st==='low'||st==='off'){
+      S.alerts.unshift({c:info.c,t:info.t,s:sub,time:hhmmss()});if(S.alerts.length>6)S.alerts.pop();
+      toast('Cow #101 · '+info.t,sub,info.c);
+    }else if(st==='ok'&&(prev==='fever'||prev==='heat'||prev==='low'||prev==='off')){
+      S.alerts.unshift({c:'#2f9a55',t:'Back to normal',s:'Readings are within range again',time:hhmmss()});if(S.alerts.length>6)S.alerts.pop();
+    }
+  }
+  S.statusSub=sub;
+}
+function actLabel(a){return a<10?'Very low':a<25?'Low':a<50?'Moderate':a<80?'High':'Very high'}
+function renderApp(last){
+  last=last||S.hist[S.hist.length-1]||{temp:38.6,act:14,batt:87};
+  var st=STAT[S.status];
+  var b=$('banner');b.className='banner '+st.cls;$('banT').textContent=st.t;$('banS').textContent=S.statusSub||st.s;$('bannerIcon').innerHTML=icon(st.cls);
+  $('vTemp').textContent=last.temp.toFixed(1);
+  $('sTemp').style.left=clamp((last.temp-37)/4*100,2,98)+'%';
+  $('sTempT').textContent=last.temp>=39.5?'Too high · normal 38.0–39.3':last.temp>39.3?'Slightly high':last.temp<38?'Low':'Normal 38.0–39.3';
+  $('vAct').textContent=last.act;$('vActT').textContent=actLabel(last.act);
+  var arc=$('gArc');arc.setAttribute('stroke-dasharray',(last.act/100*213.6).toFixed(1)+' 214');
+  arc.setAttribute('stroke',last.act>=80?'#e3a72f':'#2f6b4f');
+  $('vBat').textContent=last.batt;
+  var bb=$('bBat');bb.style.width=last.batt+'%';bb.style.background=last.batt<20?'#ef6a57':'#2f9a55';
+  $('vBatS').textContent='About '+Math.max(0,Math.round(last.batt/100*10.4))+' days left';
+  var conn=$('conn');var off=S.status==='off';
+  conn.className='conn'+(off?' off':'');$('connT').textContent=off?'Offline':'Live';
+  $('appTitle').textContent='Cow #101 · Bella';
+  var sg=$('sig').children,lv=off?0:S.rssi>-55?4:S.rssi>-65?3:S.rssi>-75?2:1;
+  for(var i=0;i<4;i++)sg[i].classList.toggle('on',i<lv);
+  $('vRssi').textContent=off?'No signal':Math.round(S.rssi)+' dBm';
+  var al=$('alerts');
+  al.innerHTML=S.alerts.length?S.alerts.map(function(a){return '<div class="al"><i style="background:'+a.c+'"></i><div><b>'+a.t+'</b><span>'+a.s+' · '+a.time+'</span></div></div>'}).join(''):'<div class="empty">No alerts yet.</div>';
+  drawCharts();renderHerd();
+}
+function fitCanvas(c){
+  var dpr=Math.min(window.devicePixelRatio||1,2),w=c.clientWidth,h=c.clientHeight;
+  if(!w||!h)return null;
+  if(c.width!==Math.round(w*dpr)||c.height!==Math.round(h*dpr)){c.width=Math.round(w*dpr);c.height=Math.round(h*dpr)}
+  var g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);return {g:g,w:w,h:h};
+}
+function drawCharts(){
+  var d=S.hist;
+  var c=fitCanvas($('cTemp'));
+  if(c){
+    var g=c.g,w=c.w,h=c.h,lo=37.5,hi=41,pl=26,pb=14;
+    function Y(v){return 4+(1-(v-lo)/(hi-lo))*(h-4-pb)}
+    g.fillStyle='#e3f1dd';g.fillRect(pl,Y(39.3),w-pl,Y(38)-Y(39.3));
+    g.font='10px Inter,sans-serif';g.fillStyle='#4a5a51';g.textAlign='right';
+    [38,39,40,41].forEach(function(v){g.fillText(v,pl-4,Y(v)+3);g.strokeStyle='#e6ede2';g.beginPath();g.moveTo(pl,Y(v));g.lineTo(w,Y(v));g.stroke()});
+    if(d.length){
+      var n=30,dx=(w-pl-8)/(n-1),off=n-d.length;
+      g.strokeStyle='#2f6b4f';g.lineWidth=2;g.beginPath();
+      d.forEach(function(r,i){var x=pl+(i+off)*dx,y=Y(clamp(r.temp,lo,hi));i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+      d.forEach(function(r,i){var x=pl+(i+off)*dx,y=Y(clamp(r.temp,lo,hi));g.fillStyle=r.temp>=39.5?'#ef6a57':'#2f6b4f';g.beginPath();g.arc(x,y,i===d.length-1?4:2.4,0,7);g.fill()});
+    }else{g.fillStyle='#4a5a51';g.textAlign='center';g.fillText('Waiting for first reading…',w/2,h/2)}
+  }
+  c=fitCanvas($('cAct'));
+  if(c){
+    var g2=c.g,w2=c.w,h2=c.h,n2=30,bw=(w2-26)/n2;
+    g2.strokeStyle='#e6ede2';[0,50,100].forEach(function(v){var y=4+(1-v/100)*(h2-18);g2.beginPath();g2.moveTo(26,y);g2.lineTo(w2,y);g2.stroke();g2.fillStyle='#4a5a51';g2.font='10px Inter,sans-serif';g2.textAlign='right';g2.fillText(v,22,y+3)});
+    var off2=n2-d.length;
+    d.forEach(function(r,i){var bh=r.act/100*(h2-18);g2.fillStyle=r.act>=80?'#e3a72f':'#7fb592';g2.fillRect(26+(i+off2)*bw+1,h2-14-bh,bw-2,bh)});
+  }
+}
+function drawAccel(){
+  var c=fitCanvas($('cAcc'));if(!c)return;
+  var g=c.g,w=c.w,h=c.h;
+  g.strokeStyle='#e6ede2';[-2,-1,0,1,2].forEach(function(v){var y=h/2-v*h/5;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()});
+  var b=S.burst;
+  var cols=['#e3604d','#2f9a55','#3d7de0'];
+  for(var a=0;a<3;a++){
+    g.strokeStyle=cols[a];g.lineWidth=1.5;g.beginPath();
+    b.forEach(function(s,i){var x=i/90*w,y=h/2-(a===2?s[a]-1:s[a])*h/5;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();
+  }
+  if(!b.length){g.fillStyle='#4a5a51';g.font='12px Inter,sans-serif';g.textAlign='center';g.fillText('Sensor is asleep',w/2,h/2+4)}
+}
+var HERD=[
+  {n:'Bella',id:101,t:38.6,a:14,b:87,live:true},
+  {n:'Daisy',id:102,t:38.6,a:22,b:72},
+  {n:'Luna',id:103,t:38.9,a:41,b:64},
+  {n:'Rosie',id:104,t:39.0,a:88,b:55,flag:'Possible heat'},
+  {n:'Maple',id:105,t:38.5,a:9,b:91},
+  {n:'Honey',id:106,t:38.7,a:30,b:14,flag:'Battery low'}
+];
+function renderHerd(){
+  var last=S.hist[S.hist.length-1]||{temp:S.cur.temp,act:S.cur.act,batt:Math.round(S.batt)};
+  var flags=0;
+  var html=HERD.map(function(c){
+    var t=c.live?last.temp:c.t,a=c.live?last.act:c.a,bt=c.live?last.batt:c.b,fl=c.flag||'',col='#2f9a55';
+    if(c.live){var s=STAT[S.status];if(S.status!=='ok'){fl=s.t;col=s.c}}
+    else if(fl){col=fl==='Battery low'?'#e3a72f':'#e3a72f'}
+    if(fl)flags++;
+    return '<button type="button" class="cow'+(c.live?' live':'')+'" data-id="'+c.id+'"><span class="dot" style="background:'+col+'"></span><span><b>'+c.n+' #'+c.id+'</b><br><span style="color:#4a5a51;font-size:12px">'+(fl||'Normal')+'</span></span><span class="m">'+t.toFixed(1)+' °C<br>act '+a+' · '+bt+'%</span></button>';
+  }).join('');
+  $('herd').innerHTML=html;$('herdSum').textContent=HERD.length+' cows · '+flags+' need attention';
+}
+
+/* =====================================================================
+   UI WIRING
+   ===================================================================== */
+function pressed(group,attr,val){[].forEach.call(group.querySelectorAll('['+attr+']'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute(attr)===String(val)))})}
+$('behBtns').addEventListener('click',function(e){
+  var b=e.target.closest('[data-b]');if(!b)return;
+  S.beh=b.dataset.b;pressed($('behBtns'),'data-b',S.beh);
+  log('cow behaviour → '+BEH[S.beh].label.toLowerCase());
+  if(T)T.setBeh(S.beh);
+});
+document.querySelector('.seg[aria-label="Case view"]').addEventListener('click',function(e){var b=e.target.closest('[data-m]');if(b)setMode(b.dataset.m)});
+function setMode(m){S.mode=m;pressed(document.querySelector('.seg[aria-label="Case view"]'),'data-m',m);if(T)T.setMode(m)}
+document.querySelector('.seg[aria-label="Demo speed"]').addEventListener('click',function(e){
+  var b=e.target.closest('[data-s]');if(!b)return;S.speed=+b.dataset.s;pressed(e.currentTarget,'data-s',S.speed);
+});
+$('explode').addEventListener('input',function(){S.explode=this.value/100;if(S.explode>.05&&S.mode==='closed')setMode('open')});
+$('bLabels').addEventListener('click',function(){S.labels=!S.labels;this.setAttribute('aria-pressed',String(S.labels))});
+$('bSpin').addEventListener('click',function(){var on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',String(on));if(T)T.spin=on});
+$('bOff').addEventListener('click',function(){
+  S.offline=!S.offline;this.setAttribute('aria-pressed',String(S.offline));
+  this.textContent=S.offline?'Back in Wi-Fi range':'Out of Wi-Fi range';
+  log(S.offline?'cow walked out of router range':'router in range again',S.offline?'w':'');
+  if(T)T.setOffline(S.offline);
+});
+$('bLow').addEventListener('click',function(){S.batt=15;log('battery set to 15% for the demo','w')});
+$('bChg').addEventListener('click',function(){
+  S.charging=!S.charging;this.setAttribute('aria-pressed',String(S.charging));
+  this.textContent=S.charging?'Unplug charger':'Plug in charger';
+  log(S.charging?'USB-C charger connected · TP4056 charging':'charger removed');
+});
+$('partBtns').addEventListener('click',function(e){var b=e.target.closest('[data-p]');if(b&&T)T.select(b.dataset.p,true)});
+document.querySelector('.tabbar').addEventListener('click',function(e){
+  var b=e.target.closest('[data-v]');if(!b)return;
+  [].forEach.call(this.children,function(x){x.setAttribute('aria-selected',String(x===b))});
+  [].forEach.call(document.querySelectorAll('.view'),function(v){v.classList.toggle('on',v.id==='v-'+b.dataset.v)});
+  S.tab=b.dataset.v;drawCharts();drawAccel();
+});
+$('herd').addEventListener('click',function(e){
+  var b=e.target.closest('.cow');if(!b||b.dataset.id==='101')return;
+  toast('Demo only','Only Bella (#101) wears the live collar.','#3d7de0');
+});
+
+/* ---------- periodic UI updates ---------- */
+setInterval(function(){
+  var d=new Date();$('clock').textContent=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  var ago=Math.round((Date.now()-S.lastRecv)/1000);
+  $('vSeen').textContent=S.hist.length?'Updated '+(ago<2?'just now':ago+' s ago'):'Waiting for data';
+  if(S.hist.length||S.offline){evalStatus(S.hist[S.hist.length-1]);renderApp(S.hist[S.hist.length-1])}
+},1000);
+setInterval(function(){
+  HERD.forEach(function(c){if(!c.live){c.t=clamp(c.t+gauss()*.03,38.3,39.2);c.a=clamp(Math.round(c.a+gauss()*3),3,c.flag==='Possible heat'?96:60)}});
+  if(S.tab==='herd')renderHerd();
+},4000);
+setInterval(function(){
+  if(S.tab!=='dev')return;
+  drawAccel();
+  $('vmA').textContent=S.mAshow<1?S.mAshow.toFixed(2):S.mAshow.toFixed(0);
+  $('vVolt').textContent=voltage(S.batt).toFixed(2);
+  var avg=0,dur={wake:.08,read:.17,score:.10,send:.20,sleep:.45};
+  /* real-life duty cycle: awake about 3 s of every 60 s */
+  $('duty').textContent='Real collar: awake ~3 s of every 60 s, about 7–9 mA on average. Deep sleep draws only about 10 µA.';
+},120);
+window.addEventListener('resize',function(){drawCharts();drawAccel()});
+
+/* =====================================================================
+   3D SCENE
+   ===================================================================== */
+function build3D(){
+var stage=$('stage'),canvas=$('gl');
+var renderer=new THREE.WebGLRenderer({canvas:canvas,antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.9;
+var scene=new THREE.Scene();
+var camera=new THREE.PerspectiveCamera(36,1,.1,200);
+
+/* ---------- helpers ---------- */
+function ctex(w,h,fn,rep){var c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'),w,h);var t=new THREE.CanvasTexture(c);t.anisotropy=8;if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping}return t}
+function M(color,o){o=o||{};return new THREE.MeshStandardMaterial(Object.assign({color:color,roughness:.55,metalness:0},o))}
+function B(w,h,d,mat){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat)}
+function rrGeo(w,h,r,d,bv){
+  var s=new THREE.Shape(),x=-w/2,y=-h/2;
+  s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+  s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);
+  var g=new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:true,bevelThickness:bv,bevelSize:bv,bevelSegments:3,curveSegments:10});
+  g.translate(0,0,-d/2);return g;
+}
+function tube(pts,r,col){var c=new THREE.CatmullRomCurve3(pts.map(function(p){return new THREE.Vector3(p[0],p[1],p[2])}));var m=new THREE.Mesh(new THREE.TubeGeometry(c,28,r,6,false),M(col,{roughness:.6}));m.castShadow=true;return m}
+
+/* ---------- environment (soft studio reflections) ---------- */
+try{
+  var pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene();
+  var gt=ctex(8,256,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#dfeee4');gr.addColorStop(.5,'#6d8f7b');gr.addColorStop(1,'#1b2e24');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(40,24,16),new THREE.MeshBasicMaterial({map:gt,side:THREE.BackSide})));
+  [[10,12,8],[ -12,6,-6],[0,14,-12]].forEach(function(p){var q=new THREE.Mesh(new THREE.PlaneGeometry(10,6),new THREE.MeshBasicMaterial({color:new THREE.Color(3,3,3.2),side:THREE.DoubleSide}));q.position.set(p[0],p[1],p[2]);q.lookAt(0,0,0);es.add(q)});
+  scene.environment=pm.fromScene(es).texture;pm.dispose();
+}catch(e){}
+scene.background=ctex(4,256,function(g,w,h){var gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#27483a');gr.addColorStop(.55,'#173024');gr.addColorStop(1,'#0e1d16');g.fillStyle=gr;g.fillRect(0,0,w,h)});
+scene.fog=new THREE.Fog(0x14291f,28,70);
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xdff3e6,0x1b2c22,.32));
+var sun=new THREE.DirectionalLight(0xfff4e0,1.25);sun.position.set(7,12,9);sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);var sc=sun.shadow.camera;sc.left=-12;sc.right=12;sc.top=12;sc.bottom=-12;sc.near=1;sc.far=45;
+sun.shadow.bias=-.0004;sun.shadow.normalBias=.03;scene.add(sun);
+var fill=new THREE.DirectionalLight(0x9fc9ff,.35);fill.position.set(-8,3,6);scene.add(fill);
+var rimL=new THREE.DirectionalLight(0xb7e6a0,.5);rimL.position.set(-4,6,-10);scene.add(rimL);
+
+/* ---------- floor ---------- */
+var FLOOR=-5.6;
+var floorTex=ctex(512,512,function(g,w,h){
+  for(var i=0;i<8;i++){g.fillStyle=i%2?'#3b7048':'#336a42';g.fillRect(i*w/8,0,w/8,h)}
+  for(var k=0;k<2600;k++){g.fillStyle='rgba('+(k%2?'20,60,30':'120,170,110')+','+(Math.random()*.16)+')';g.fillRect(Math.random()*w,Math.random()*h,2,2+Math.random()*5)}
+},true);
+floorTex.repeat.set(9,3);
+var floor=new THREE.Mesh(new THREE.PlaneGeometry(80,26),new THREE.MeshStandardMaterial({map:floorTex,roughness:.95,color:0x8fa08f}));
+floor.rotation.x=-Math.PI/2;floor.position.set(0,FLOOR,0);floor.receiveShadow=true;scene.add(floor);
+
+/* ---------- cow hide texture ---------- */
+var hideTex=ctex(512,512,function(g,w,h){
+  g.fillStyle='#f4f1ea';g.fillRect(0,0,w,h);
+  var seed=7;function r(){seed=(seed*16807)%2147483647;return seed/2147483647}
+  for(var b=0;b<14;b++){
+    var cx=r()*w,cy=r()*h,rad=26+r()*60,ph=r()*6;g.fillStyle=b%4===0?'#6a4a35':'#25201d';
+    for(var wr=-1;wr<=1;wr++){
+      g.beginPath();
+      for(var a=0;a<=40;a++){var t=a/40*Math.PI*2,rr=rad*(1+.35*Math.sin(t*3+ph)+.18*Math.sin(t*5+ph*2));var x=cx+Math.cos(t)*rr*1.3+wr*w,y=cy+Math.sin(t)*rr;a?g.lineTo(x,y):g.moveTo(x,y)}
+      g.fill();
+    }
+  }
+  for(var k=0;k<3000;k++){g.fillStyle='rgba(120,100,80,'+Math.random()*.08+')';g.fillRect(Math.random()*w,Math.random()*h,2,2)}
+},true);
+var hide=M(0xffffff,{map:hideTex,roughness:.85});
+var skin=M(0xe7b3a6,{roughness:.6});
+
+/* =============================== COW =============================== */
+var cow=new THREE.Group();scene.add(cow);
+var chest=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),hide);chest.scale.set(2.2,1.75,1.45);chest.position.set(-2.0,-2.4,0);cow.add(chest);
+var body2=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),hide);body2.scale.set(2.9,1.6,1.4);body2.position.set(-5.4,-2.3,0);cow.add(body2);
+/* legs */
+var legs=[];
+function leg(x,z){
+  var g=new THREE.Group();g.position.set(x,-3.4,z);
+  var u=new THREE.Mesh(new THREE.CylinderGeometry(.3,.2,2.0,16),hide);u.position.y=-1.0;g.add(u);
+  var h=new THREE.Mesh(new THREE.CylinderGeometry(.22,.25,.28,16),M(0x2a2420,{roughness:.5}));h.position.y=-2.1;g.add(h);
+  cow.add(g);legs.push(g);return g;
+}
+leg(-1.1,.62);leg(-1.5,-.62);leg(-5.6,.62);leg(-6.0,-.62);
+/* neck pivot */
+var pivot=new THREE.Group();pivot.position.set(-.985,-1.261,0);cow.add(pivot);
+var THETA=.66;
+var neck=new THREE.Group();neck.position.set(.985,1.261,0);neck.rotation.z=-THETA;pivot.add(neck);
+var neckMesh=new THREE.Mesh(new THREE.CylinderGeometry(.85,1.15,3.2,40,1),hide);neck.add(neckMesh);
+/* head */
+var head=new THREE.Group();head.position.set(0,1.5,0);head.scale.setScalar(1.3);neck.add(head);
+var skull=new THREE.Mesh(new THREE.SphereGeometry(1,32,24),hide);skull.scale.set(.95,.68,.6);skull.position.set(.5,0,0);head.add(skull);
+var muzzle=new THREE.Mesh(new THREE.SphereGeometry(1,28,20),skin);muzzle.scale.set(.62,.42,.46);muzzle.position.set(1.28,-.2,0);head.add(muzzle);
+[-1,1].forEach(function(s){
+  var nos=new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),M(0x3a1f1a));nos.position.set(1.84,-.1,.17*s);head.add(nos);
+  var eye=new THREE.Mesh(new THREE.SphereGeometry(.12,16,12),M(0x0d0b0a,{roughness:.2}));eye.position.set(.78,.28,.5*s);head.add(eye);
+  var hl=new THREE.Mesh(new THREE.SphereGeometry(.03,8,6),new THREE.MeshBasicMaterial({color:0xffffff}));hl.position.set(.84,.33,.57*s);head.add(hl);
+  var ear=new THREE.Mesh(new THREE.SphereGeometry(1,16,12),M(0xcf9b8c));ear.scale.set(.4,.1,.26);ear.position.set(.12,.32,.82*s);ear.rotation.set(.25*s,0,.35);head.add(ear);ear.userData.side=s;head.userData['ear'+s]=ear;
+  var horn=new THREE.Mesh(new THREE.ConeGeometry(.09,.3,10),M(0xe8dcc0));horn.position.set(.15,.66,.34*s);horn.rotation.x=.4*s;head.add(horn);
+});
+var jaw=new THREE.Group();jaw.position.set(.85,-.28,0);head.add(jaw);
+var jawM=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),skin);jawM.scale.set(.55,.18,.34);jawM.position.set(.5,-.16,0);jaw.add(jawM);
+cow.traverse(function(o){if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+var HEAD_BASE=THETA-.5;
+
+/* =========================== COLLAR ================================ */
+var CY=.3,RNECK=1-.09375*CY,RB=RNECK+.025;
+var strap=new THREE.Group();neck.add(strap);strap.position.y=CY;
+var strapMat=M(0x1d2a24,{roughness:.85,side:THREE.DoubleSide});strapMat.userData={};
+var sb=new THREE.Mesh(new THREE.CylinderGeometry(RB,RB,.5,72,1,true),strapMat);sb.userData.part='strap';strap.add(sb);
+var sb2=new THREE.Mesh(new THREE.CylinderGeometry(RB+.045,RB+.045,.5,72,1,true),M(0x26362d,{roughness:.8,side:THREE.DoubleSide}));sb2.userData.part='strap';strap.add(sb2);
+[.25,-.25].forEach(function(y){var e=new THREE.Mesh(new THREE.TorusGeometry(RB+.022,.03,10,72),M(0x2F6B4F,{roughness:.5}));e.rotation.x=Math.PI/2;e.position.y=y;e.userData.part='strap';strap.add(e)});
+var bk=B(.1,.34,.5,M(0xc8ced2,{metalness:.9,roughness:.25}));bk.position.set(-(RB+.06),0,0);bk.userData.part='strap';strap.add(bk);
+var bk2=B(.12,.2,.3,M(0x1d2a24));bk2.position.set(-(RB+.1),0,0);bk2.userData.part='strap';strap.add(bk2);
+
+/* enclosure pivot: local z of E points outward (+x of neck) */
+var EW=1.6,EH=2.1,ED=.85;
+var encPivot=new THREE.Group();var ESC=.74;
+encPivot.position.set(RB+.045+ED/2*ESC,CY,0);encPivot.rotation.y=Math.PI/2;neck.add(encPivot);
+var E=new THREE.Group();E.scale.setScalar(ESC);encPivot.add(E);
+
+var P={};   /* part registry */
+function reg(id,group,info){
+  var mats=[];
+  group.traverse(function(o){if(o.isMesh){o.userData.part=id;(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(m.emissive&&mats.indexOf(m)<0)mats.push(m)});o.castShadow=true;o.receiveShadow=true}});
+  P[id]=Object.assign({group:group,mats:mats,level:0,gc:new THREE.Color(1,1,1),base:group.position.clone(),off:new THREE.Vector3()},info);
+}
+/* shell */
+var shellMat=M(0xe9eeea,{roughness:.4,transparent:true,opacity:1});
+var shell=new THREE.Mesh(rrGeo(EW,EH,.16,ED-.1,.05),shellMat);shell.userData.part='case';shell.castShadow=true;shell.receiveShadow=true;E.add(shell);
+/* lid */
+var lid=new THREE.Group();E.add(lid);
+var lidMat=M(0x2f6b4f,{roughness:.45,transparent:true,opacity:1});
+var lidM=new THREE.Mesh(rrGeo(EW+.04,EH+.04,.17,.07,.03),lidMat);lidM.userData.part='case';lidM.castShadow=true;lid.add(lidM);
+var lidTexMat=new THREE.MeshBasicMaterial({map:ctex(512,640,function(g,w,h){
+  g.fillStyle='rgba(0,0,0,0)';g.clearRect(0,0,w,h);
+  g.fillStyle='#fff';g.textAlign='center';g.font='700 62px Arial, sans-serif';g.fillText('SMART',w/2,150);g.fillText('COLLAR',w/2,222);
+  g.font='500 30px Arial, sans-serif';g.fillStyle='#cfe5c8';g.fillText('Cattle health monitor',w/2,290);
+  g.strokeStyle='#8db580';g.lineWidth=4;g.beginPath();g.moveTo(90,330);g.lineTo(w-90,330);g.stroke();
+  g.fillStyle='#fff';g.font='600 34px Arial, sans-serif';g.fillText('ID 101  ·  IP65',w/2,400);
+  g.strokeStyle='#e3a72f';g.lineWidth=7;g.lineCap='round';g.beginPath();g.moveTo(130,520);g.lineTo(200,520);g.lineTo(235,470);g.lineTo(285,570);g.lineTo(320,520);g.lineTo(w-130,520);g.stroke();
+}),transparent:true,side:THREE.FrontSide});
+var lidDecal=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.4375),lidTexMat);lidDecal.position.set(0,-.05,.115);lidDecal.userData.part='case';lid.add(lidDecal);
+var ledMat=new THREE.MeshBasicMaterial({color:0x3a2a0a});
+var lidLed=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),ledMat);lidLed.position.set(.58,.88,.11);lid.add(lidLed);
+[[-.72,.95],[.72,.95],[-.72,-.95],[.72,-.95]].forEach(function(s){var sc2=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,.03,12),M(0xc8ced2,{metalness:.9,roughness:.3}));sc2.rotation.x=Math.PI/2;sc2.position.set(s[0],s[1],.105);sc2.userData.part='case';lid.add(sc2)});
+var LID_Z=ED/2-.05+.03;lid.position.z=LID_Z;
+/* floor of interior is at z = -(ED-.1)/2 - .05 = -.425 */
+
+/* ---- ESP32 ---- */
+var esp=new THREE.Group();
+var espTop=ctex(256,512,function(g,w,h){
+  g.fillStyle='#1b5d40';g.fillRect(0,0,w,h);
+  g.fillStyle='#d9b45a';for(var i=0;i<15;i++){g.fillRect(14,70+i*26,16,12);g.fillRect(w-30,70+i*26,16,12)}
+  g.strokeStyle='#0d2e20';g.lineWidth=5;g.beginPath();for(var k=0;k<7;k++){g.moveTo(60,18+k*8);g.lineTo(w-60,18+k*8)}g.stroke();
+  g.fillStyle='#fff';g.font='700 16px Arial';g.textAlign='center';g.fillText('ESP32 DevKit V1',w/2,h-70);g.font='12px Arial';g.fillText('EN',58,h-24);g.fillText('BOOT',w-58,h-24);
+});
+espTop.repeat.set(1,1);
+var espEdge=M(0x143f2d,{roughness:.6});
+var espPcb=new THREE.Mesh(new THREE.BoxGeometry(.56,1.02,.03),[espEdge,espEdge,espEdge,espEdge,M(0xffffff,{map:espTop,roughness:.6,emissive:0x000000}),espEdge]);esp.add(espPcb);
+var can=new THREE.Mesh(new THREE.BoxGeometry(.38,.44,.055),[M(0xc9ced3,{metalness:.9,roughness:.3}),M(0xc9ced3,{metalness:.9,roughness:.3}),M(0xc9ced3,{metalness:.9,roughness:.3}),M(0xc9ced3,{metalness:.9,roughness:.3}),M(0xffffff,{metalness:.85,roughness:.35,map:ctex(128,128,function(g,w,h){g.fillStyle='#c9ced3';g.fillRect(0,0,w,h);g.fillStyle='#4a5258';g.font='700 15px Arial';g.textAlign='center';g.fillText('ESP-WROOM',w/2,58);g.fillText('-32',w/2,80);g.fillRect(14,100,w-28,2)})}),M(0xc9ced3,{metalness:.9,roughness:.3})]);can.position.set(0,.13,.04);esp.add(can);
+[-1,1].forEach(function(s){var hd=B(.05,.86,.08,M(0x15181a));hd.position.set(.245*s,-.04,.05);esp.add(hd)});
+var usb=B(.17,.15,.07,M(0xc9ced3,{metalness:.9,roughness:.3}));usb.position.set(0,-.46,.045);esp.add(usb);
+var cp=B(.1,.1,.03,M(0x111111));cp.position.set(.0,-.3,.03);esp.add(cp);
+[-.14,.14].forEach(function(x){var bt=B(.07,.05,.04,M(0xddd));bt.position.set(x,-.4,.035);esp.add(bt)});
+var espLedMat=new THREE.MeshBasicMaterial({color:0x10202a});
+var espLed=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.02),espLedMat);espLed.position.set(.17,-.2,.03);esp.add(espLed);
+esp.position.set(.25,.45,-.30);E.add(esp);
+reg('esp32',esp,{name:'ESP32 DevKit V1',color:'#2E8B57',role:'The brain. Wakes on a timer, reads the sensors, scores activity, sends the data over Wi-Fi, then goes back to deep sleep.',specs:[['Supply','3.3 V (from TP4056 output)'],['Link','Wi-Fi 2.4 GHz'],['Sleep','About 10 µA'],['Pins','GPIO4, 21, 22, 34']],off:[-.9,.5,1.35]});
+
+/* ---- MPU6050 ---- */
+var mpu=new THREE.Group();
+var mpuTop=ctex(256,192,function(g,w,h){g.fillStyle='#1a4aa6';g.fillRect(0,0,w,h);g.fillStyle='#d9b45a';for(var i=0;i<8;i++){g.beginPath();g.arc(16,18+i*21,6,0,7);g.fill()}g.fillStyle='#fff';g.font='700 20px Arial';g.fillText('GY-521',110,60);g.font='13px Arial';g.fillText('MPU-6050',110,160)});
+var mpuEdge=M(0x143a80);
+var mpuPcb=new THREE.Mesh(new THREE.BoxGeometry(.40,.30,.025),[mpuEdge,mpuEdge,mpuEdge,mpuEdge,M(0xffffff,{map:mpuTop,roughness:.55}),mpuEdge]);mpu.add(mpuPcb);
+var mchip=B(.1,.1,.03,M(0x101214));mchip.position.set(-.02,.0,.028);mpu.add(mchip);
+for(var i=0;i<8;i++){var pn=B(.026,.026,.07,M(0xd9b45a,{metalness:.8,roughness:.3}));pn.position.set(-.18,-.13+i*.037,.03);mpu.add(pn)}
+mpu.position.set(-.45,.82,-.31);E.add(mpu);
+reg('mpu',mpu,{name:'MPU6050 (GY-521)',color:'#2F6FD6',role:'Feels the cow move. The accelerometer reads walking, chewing, lying down and the restlessness of heat.',specs:[['Bus','I2C · SDA GPIO21 · SCL GPIO22'],['Supply','3.3 V'],['Range','±2 g to ±16 g']],off:[-.7,.7,1.8]});
+
+/* ---- TP4056 ---- */
+var tp=new THREE.Group();
+var tpTop=ctex(192,288,function(g,w,h){g.fillStyle='#2358c4';g.fillRect(0,0,w,h);g.fillStyle='#d9b45a';[30,70,122,162].forEach(function(x){g.fillRect(x-9,8,18,22)});g.fillStyle='#fff';g.font='700 20px Arial';g.textAlign='center';g.fillText('TP4056',w/2,120);g.font='12px Arial';g.fillText('OUT+  B+   B-  OUT-',w/2,50)});
+var tpEdge=M(0x16398a);
+var tpPcb=new THREE.Mesh(new THREE.BoxGeometry(.34,.52,.025),[tpEdge,tpEdge,tpEdge,tpEdge,M(0xffffff,{map:tpTop,roughness:.55}),tpEdge]);tp.add(tpPcb);
+var tchip=B(.12,.1,.03,M(0x101214));tchip.position.set(0,.02,.028);tp.add(tchip);
+var tusb=B(.16,.14,.07,M(0xc9ced3,{metalness:.9,roughness:.3}));tusb.position.set(0,-.27,.04);tp.add(tusb);
+var redMat=new THREE.MeshBasicMaterial({color:0x3a0f0b}),grnMat=new THREE.MeshBasicMaterial({color:0x0b3a1a});
+var tRed=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.02),redMat);tRed.position.set(.1,.1,.03);tp.add(tRed);
+var tGrn=new THREE.Mesh(new THREE.BoxGeometry(.05,.03,.02),grnMat);tGrn.position.set(.1,.04,.03);tp.add(tGrn);
+tp.position.set(.38,-.62,-.31);E.add(tp);
+reg('tp4056',tp,{name:'TP4056 charger + protection',color:'#C0392B',role:'Charges the cell from USB-C and protects it from over-charge, over-discharge and short circuits.',specs:[['Input','5 V USB-C'],['Charge current','1 A'],['Cut-off','4.2 V (charge) · 2.5 V (discharge)']],off:[.95,-.9,.9]});
+
+/* ---- 18650 ---- */
+var batt=new THREE.Group();
+var sleeve=M(0xffffff,{roughness:.4,metalness:.1,map:ctex(256,512,function(g,w,h){g.fillStyle='#d9822b';g.fillRect(0,0,w,h);g.save();g.translate(w*.5,h*.5);g.rotate(-Math.PI/2);g.fillStyle='#fff';g.textAlign='center';g.font='700 46px Arial';g.fillText('18650  3.7V',0,-6);g.font='34px Arial';g.fillText('2600 mAh  Li-ion',0,44);g.restore()})});
+var bcyl=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1.3,32),[sleeve,M(0xc9ced3,{metalness:.9,roughness:.3}),M(0xc9ced3,{metalness:.9,roughness:.3})]);batt.add(bcyl);
+var nub=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.05,16),M(0xc9ced3,{metalness:.9,roughness:.25}));nub.position.y=-.675;batt.add(nub);
+var minus=new THREE.Mesh(new THREE.TorusGeometry(.15,.015,8,24),M(0x8c9298,{metalness:.9,roughness:.3}));minus.rotation.x=Math.PI/2;minus.position.y=.655;batt.add(minus);
+batt.position.set(-.45,0,-.2);E.add(batt);
+reg('battery',batt,{name:'18650 Li-ion cell',color:'#D9822B',role:'The power source. One protected cell runs the whole collar for days between charges.',specs:[['Nominal','3.7 V'],['Capacity','2000 mAh or more'],['Range','3.0 V (empty) to 4.2 V (full)']],off:[-.95,-.5,.45]});
+
+/* ---- DS18B20 probe ---- */
+var ds=new THREE.Group();
+var tubeM=new THREE.Mesh(new THREE.CylinderGeometry(.055,.055,.4,18),M(0xc9ced3,{metalness:.9,roughness:.22}));tubeM.rotation.x=Math.PI/2;tubeM.position.z=-.3;ds.add(tubeM);
+var tipM=new THREE.Mesh(new THREE.SphereGeometry(.055,16,12),M(0xc9ced3,{metalness:.9,roughness:.22}));tipM.position.z=-.5;ds.add(tipM);
+var hs=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,.16,16),M(0x15181a,{roughness:.6}));hs.rotation.x=Math.PI/2;hs.position.z=-.08;ds.add(hs);
+var gland=new THREE.Mesh(new THREE.CylinderGeometry(.16,.16,.06,6),M(0x333a3f,{roughness:.5,metalness:.4}));gland.rotation.x=Math.PI/2;gland.position.z=-.395;ds.add(gland);
+var seal=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.05,20),M(0x111111,{roughness:.9}));seal.rotation.x=Math.PI/2;seal.position.z=-.45;ds.add(seal);
+ds.position.set(0,-.9,-.0);E.add(ds);
+reg('ds18b20',ds,{name:'DS18B20 temperature probe',color:'#C9CED3',role:'Reads skin temperature at the neck. The stainless tip passes through a sealed gland and presses against the cow under the strap.',specs:[['Bus','1-Wire · GPIO4 + 4.7 kΩ pull-up'],['Accuracy','±0.5 °C'],['Seal','Silicone gland, IP65']],off:[0,0,-.9]});
+
+/* ---- wires ---- */
+var wires=new THREE.Group();E.add(wires);
+wires.add(tube([[-.45,-.71,-.2],[-.3,-.35,-.1],[.1,-.3,-.13],[.32,-.4,-.3]],.014,0xc0392b));
+wires.add(tube([[-.45,.68,-.2],[-.72,.25,-.05],[-.62,-.25,-.05],[.1,-.18,-.1],[.5,-.38,-.3]],.014,0x15181a));
+wires.add(tube([[.24,-.38,-.3],[.16,-.2,-.2],[.02,.03,-.2]],.014,0xc0392b));
+wires.add(tube([[.52,-.38,-.3],[.55,-.1,-.2],[.5,.02,-.2]],.014,0x15181a));
+[[0x2fa84f,.9,.62],[0xe3c42f,.84,.55],[0xc0392b,.78,.5],[0x15181a,.74,.44]].forEach(function(w){wires.add(tube([[-.26,w[1],-.3],[-.12,w[1]-.04,-.16],[.02,w[2],-.2]],.011,w[0]))});
+wires.add(tube([[0,-.9,-.12],[-.05,-.7,-.16],[-.02,-.3,-.18],[.03,.0,-.2]],.016,0x15181a));
+var wireMats=[];wires.traverse(function(o){if(o.isMesh){o.material.transparent=true;wireMats.push(o.material)}});
+
+/* ---- make stuff clickable and collar info ---- */
+P.case={group:shell,mats:[],level:0,gc:new THREE.Color(1,1,1),base:new THREE.Vector3(),off:new THREE.Vector3(),name:'IP65 enclosure',color:'#e9eeea',role:'Keeps the electronics dry, dust-proof and safe from kicks. Every cable entry is sealed with a silicone gland.',specs:[['Rating','IP65'],['Size','About 80 × 105 × 45 mm (model scale)'],['Mount','Hangs under the neck on the strap']]};
+P.strap={group:strap,mats:[],level:0,gc:new THREE.Color(1,1,1),base:new THREE.Vector3(),off:new THREE.Vector3(),name:'Nylon neck strap',color:'#2F6B4F',role:'Holds the collar on the neck. The strap presses the temperature probe against the skin.',specs:[['Material','Nylon webbing + metal buckle'],['Fit','Snug, about two fingers of slack']]};
+
+/* =========================== ROUTER ================================= */
+var router=new THREE.Group();router.position.set(5.9,FLOOR,-1.2);scene.add(router);
+var pole=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,2.8,12),M(0x6d747a,{metalness:.6,roughness:.4}));pole.position.y=1.4;router.add(pole);
+var rbox=B(1.0,.34,.6,M(0xf2f4f2,{roughness:.4}));rbox.position.y=3.0;router.add(rbox);
+[-.38,.38].forEach(function(x){var an=new THREE.Mesh(new THREE.CylinderGeometry(.025,.025,.7,8),M(0x1a1d1f));an.position.set(x,3.5,0);router.add(an)});
+var rled=[];[-.25,0,.25].forEach(function(x){var l=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),new THREE.MeshBasicMaterial({color:0x234030}));l.position.set(x,3.02,.31);router.add(l);rled.push(l)});
+router.traverse(function(o){if(o.isMesh){o.castShadow=true}});
+var rarcs=[];[.5,.8,1.1].forEach(function(r){var a=new THREE.Mesh(new THREE.TorusGeometry(r,.025,6,32,Math.PI*.6),new THREE.MeshBasicMaterial({color:0x8db580,transparent:true,opacity:.35}));a.position.set(0,3.5,0);a.rotation.z=Math.PI*.2;a.rotation.y=-.5;router.add(a);rarcs.push(a)});
+
+/* radio waves + packets */
+var waves=[];for(var wi=0;wi<3;wi++){var wm=new THREE.Mesh(new THREE.RingGeometry(.94,1,48),new THREE.MeshBasicMaterial({color:0x9fe08a,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide}));wm.visible=false;scene.add(wm);waves.push({m:wm,t:-1})}
+var pkts=[];for(var pi=0;pi<5;pi++){var pm2=new THREE.Mesh(new THREE.SphereGeometry(.11-pi*.012,14,10),new THREE.MeshBasicMaterial({color:0xe3a72f,transparent:true,opacity:1-pi*.18}));pm2.visible=false;scene.add(pm2);pkts.push(pm2)}
+var pk={t:-1,dur:1,from:new THREE.Vector3(),to:new THREE.Vector3(),mid:new THREE.Vector3()};
+
+/* ======================= STATE + CONTROL ============================ */
+var A={pitch:0,bob:0,bobF:.6,chew:0,walk:0,toss:0,drop:0,shiver:0}; /* smoothed animation params */
+var bobPhase=0,breathe=0,jawP=0,scroll=0;
+var legL=2.0;
+var camD={az:.85,el:.1,rad:15.5,tx:.4,ty:-1.7,tz:0};
+var cam={az:camD.az,el:camD.el,rad:camD.rad,tx:camD.tx,ty:camD.ty,tz:camD.tz};
+var openAmt=0,xray=0,expl=0,idle=0;
+var tmpV=new THREE.Vector3();
+var VIEW={cow:{az:.85,el:.1,rad:15.5},collar:{az:1.2,el:-.3,rad:6.0},inside:{az:1.4,el:-.6,rad:3.7}};
+function worldOf(obj,out){obj.updateWorldMatrix(true,false);return out.setFromMatrixPosition(obj.matrixWorld)}
+function setView(name){
+  var v=VIEW[name];
+  if(name==='cow'){camD.tx=.4;camD.ty=-1.7;camD.tz=0}
+  else{worldOf(encPivot,tmpV);camD.tx=tmpV.x;camD.ty=tmpV.y;camD.tz=tmpV.z}
+  camD.az=v.az;camD.el=v.el;camD.rad=v.rad;
+  if(name==='inside'&&S.mode==='closed')setMode('open');
+  ['vCow','vCollar','vInside'].forEach(function(id){$(id).classList.toggle('act',id==={cow:'vCow',collar:'vCollar',inside:'vInside'}[name])});
+}
+$('vCow').onclick=function(){setView('cow')};$('vCollar').onclick=function(){setView('collar')};$('vInside').onclick=function(){setView('inside')};
+
+/* labels */
+var labs=$('labels');
+['esp32','mpu','ds18b20','battery','tp4056'].forEach(function(id){
+  var d=document.createElement('div');d.className='lab';d.innerHTML='<i style="background:'+P[id].color+'"></i>'+P[id].name.split(' (')[0].replace(' DevKit V1','').replace(' temperature probe','').replace(' charger + protection','').replace(' Li-ion cell',' cell');labs.appendChild(d);P[id].lab=d;
+});
+
+/* inspect card */
+function updateInspect(){
+  var id=S.selected,el=$('inspect');
+  if(!id){el.innerHTML='<h3>Inspect a part</h3><p>Click any part of the collar, or use the part buttons below the model. Its live reading shows here.</p>';return}
+  var p=P[id],live='';
+  if(id==='esp32')live='state: '+S.phase+' · '+(S.mAshow<1?S.mAshow.toFixed(2):S.mAshow.toFixed(0))+' mA · Wi-Fi '+(S.offline?'none':Math.round(S.rssi)+' dBm');
+  else if(id==='mpu')live='ax '+S.live.ax.toFixed(2)+'  ay '+S.live.ay.toFixed(2)+'  az '+S.live.az.toFixed(2)+' g';
+  else if(id==='ds18b20')live=S.tempNow.toFixed(2)+' °C at the neck';
+  else if(id==='battery')live=voltage(S.batt).toFixed(2)+' V · '+Math.round(S.batt)+'%';
+  else if(id==='tp4056')live=S.charging?(S.batt<100?'charging (red LED)':'charged (green LED)'):'standby · protection active';
+  var dl=p.specs.map(function(s){return '<dt>'+s[0]+'</dt><dd>'+s[1]+'</dd>'}).join('');
+  el.innerHTML='<h3><i style="background:'+p.color+'"></i>'+p.name+'</h3><p>'+p.role+'</p><dl>'+dl+'</dl>'+(live?'<div class="live">'+live+'</div>':'');
+}
+var inspTick=0;
+
+/* ---- pointer: orbit, zoom, pick ---- */
+var drag=false,px=0,py=0,downX=0,downY=0;
+var ray=new THREE.Raycaster(),mouse=new THREE.Vector2();
+stage.addEventListener('pointerdown',function(e){if(e.target.closest('button,.inspect'))return;drag=true;px=downX=e.clientX;py=downY=e.clientY;stage.classList.add('drag');try{stage.setPointerCapture(e.pointerId)}catch(_){};idle=0});
+stage.addEventListener('pointermove',function(e){
+  if(drag){camD.az-=(e.clientX-px)*.007;camD.el=clamp(camD.el+(e.clientY-py)*.005,-.5,1.0);px=e.clientX;py=e.clientY}
+  else{var h=pick(e);stage.classList.toggle('pick',!!h)}
+});
+function up(e){
+  if(!drag)return;drag=false;stage.classList.remove('drag');
+  if(Math.abs(e.clientX-downX)<5&&Math.abs(e.clientY-downY)<5){var h=pick(e);if(h)T.select(h,false)}
+}
+stage.addEventListener('pointerup',up);stage.addEventListener('pointercancel',function(){drag=false;stage.classList.remove('drag')});
+stage.addEventListener('wheel',function(e){e.preventDefault();camD.rad=clamp(camD.rad*(1+e.deltaY*.0012),2.4,24);idle=0},{passive:false});
+function pick(e){
+  var r=canvas.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);
+  ray.setFromCamera(mouse,camera);
+  var hits=ray.intersectObjects([cow,E,strap,router],true);
+  for(var i=0;i<hits.length;i++){
+    var id=hits[i].object.userData.part;if(!id)continue;
+    if(id==='case'&&S.mode!=='closed')continue;
+    if(hits[i].object.material&&hits[i].object.material.opacity<.4&&hits[i].object.userData.part==='case')continue;
+    return id;
+  }
+  return null;
+}
+
+/* ---- resize ---- */
+function resize(){
+  var w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
+  renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+}
+if(window.ResizeObserver)new ResizeObserver(resize).observe(stage);else window.addEventListener('resize',resize);resize();
+
+/* ====================== FRAME LOOP ====================== */
+var last=performance.now(),t0=last,lidTilt=0;
+var yAxis=new THREE.Vector3(0,1,0);
+function frame(now){
+  requestAnimationFrame(frame);
+  var dt=Math.min(.05,(now-last)/1000);last=now;var t=(now-t0)/1000;
+  stepSim(dt);stepCycle(dt);
+
+  /* behaviour params -> smoothed animation values */
+  var b=BEH[S.beh],k=1-Math.exp(-dt*3);
+  ['pitch','bob','bobF','chew','walk','toss','drop','shiver'].forEach(function(p){A[p]+=(b[p]-A[p])*k});
+  bobPhase+=dt*Math.PI*2*A.bobF;breathe+=dt*1.6;jawP+=dt*Math.PI*2*1.7;
+  var walkPh=bobPhase*(S.beh==='heat'?.8:.5);
+  cow.position.y=-legL*.65*A.drop*.7+Math.sin(bobPhase)*A.bob*.35;
+  cow.position.x=Math.sin(t*40)*.006*A.shiver;
+  legs.forEach(function(l,i){
+    l.rotation.z=Math.sin(walkPh+(i%2?Math.PI:0)+(i>1?Math.PI/2:0))*.5*A.walk;
+    l.scale.y=1-.62*A.drop;
+  });
+  chest.scale.y=1.75*(1+.014*Math.sin(breathe));body2.scale.y=1.6*(1+.012*Math.sin(breathe));
+  pivot.rotation.z=-A.pitch*.62+Math.sin(bobPhase*.5)*A.bob*.4+Math.sin(t*5.3)*.1*A.toss+Math.sin(t*32)*.01*A.shiver;
+  head.rotation.z=HEAD_BASE-A.pitch*.45+Math.sin(t*4.1)*.12*A.toss;
+  head.rotation.y=Math.sin(t*3.1)*.4*A.toss+Math.sin(t*.5)*.03;
+  var open=A.chew*(.5+.5*Math.sin(jawP));
+  jaw.rotation.z=-open*.28;
+  [-1,1].forEach(function(s){var e=head.userData['ear'+s];e.rotation.x=.25*s+Math.sin(t*(2+A.toss*5)+s)*.12*(.4+A.toss)});
+  scroll+=dt*A.walk*.55;floorTex.offset.x=scroll;
+
+  /* case view + explode */
+  var tm=S.mode;
+  var tOpen=tm==='open'?1:tm==='xray'?.35:0;
+  var tXray=tm==='xray'?1:0;
+  openAmt+=(tOpen-openAmt)*.12;xray+=(tXray-xray)*.12;expl+=(S.explode-expl)*.12;
+  var eff=Math.max(openAmt,expl);
+  lid.position.z=LID_Z+.5*openAmt+2.2*expl;lid.position.x=-2.5*openAmt-1.0*expl;lid.position.y=.2*expl;
+  lid.rotation.y=.35*openAmt;
+  var sOp=tm==='closed'&&expl<.02?1:lerp(.28,.1,xray)*(1-expl*.5);
+  shellMat.opacity+=(sOp-shellMat.opacity)*.15;shellMat.depthWrite=shellMat.opacity>.95;
+  var lOp=tm==='xray'?.12:1;lidMat.opacity+=(lOp-lidMat.opacity)*.15;lidTexMat.opacity=lidMat.opacity;lidTexMat.depthWrite=false;
+  var lidVis=lidMat.opacity>.02;lidDecal.visible=lidVis;
+  wireMats.forEach(function(m){m.opacity=1-Math.min(1,expl*1.6)});wires.visible=expl<.65;
+  ['esp32','mpu','tp4056','battery','ds18b20'].forEach(function(id){
+    var p=P[id];p.group.position.set(p.base.x+p.off[0]*expl,p.base.y+p.off[1]*expl,p.base.z+p.off[2]*expl);
+  });
+
+  /* glows */
+  Object.keys(P).forEach(function(id){
+    var p=P[id];if(!p.mats.length)return;
+    p.level=Math.max(0,p.level-dt*(p.fast||.9));
+    var s=(S.selected===id?.18+.1*Math.sin(t*5):0);
+    var lv=Math.max(p.level*.55,s);
+    p.mats.forEach(function(m){m.emissive.setRGB(p.gc.r*lv,p.gc.g*lv,p.gc.b*lv)});
+  });
+  /* LEDs */
+  var awake=S.phase!=='sleep'&&!S.dead;
+  var lc=new THREE.Color(0x3a2a0a);
+  if(awake)lc.setHex(0xe3a72f);else if(!S.dead)lc.setHex(0x3a2a0a).lerp(new THREE.Color(0xe3a72f),.1+.1*Math.sin(t*2));
+  ledMat.color.copy(lc);
+  espLedMat.color.setHex(awake?(S.phase==='send'?(S.offline?0xff4b3a:0x55ff88):0x4aa8ff):0x10202a);
+  if(S.charging&&S.batt<100){redMat.color.setHex(0xff3b2a);grnMat.color.setHex(0x0b3a1a)}
+  else if(S.charging){redMat.color.setHex(0x3a0f0b);grnMat.color.setHex(0x32ff6a)}
+  else{redMat.color.setHex(0x3a0f0b);grnMat.color.setHex(0x0b3a1a)}
+  /* router LEDs */
+  rled.forEach(function(l,i){l.material.color.setHex(S.offline?(i===0?0xff4b3a:0x2a1a18):(S.phase==='send'&&Math.sin(t*14+i*2)>0?0x7dff9f:0x2f8f52))});
+  rarcs.forEach(function(a,i){a.material.opacity=S.offline?.06:.28+.15*Math.sin(t*2-i)});
+
+  /* radio waves + packet */
+  worldOf(esp,tmpV);var src=tmpV.clone();
+  waves.forEach(function(w,i){
+    if(w.t>=0){w.t+=dt/1.4;if(w.t>1){w.t=-1;w.m.visible=false}else{w.m.visible=true;w.m.position.copy(w.src);w.m.quaternion.copy(camera.quaternion);w.m.scale.setScalar(.3+w.t*3.4);w.m.material.opacity=.8*(1-w.t)}}
+  });
+  if(pk.t>=0){
+    pk.t+=dt/pk.dur;
+    pkts.forEach(function(m,i){
+      var tt=clamp(pk.t-i*.05,0,1),vis=pk.t-i*.05>0&&pk.t-i*.05<1;m.visible=vis;
+      if(vis){var a=1-tt;m.position.set(a*a*pk.from.x+2*a*tt*pk.mid.x+tt*tt*pk.to.x,a*a*pk.from.y+2*a*tt*pk.mid.y+tt*tt*pk.to.y,a*a*pk.from.z+2*a*tt*pk.mid.z+tt*tt*pk.to.z)}
+    });
+    if(pk.t>1.4){pk.t=-1;pkts.forEach(function(m){m.visible=false})}
+  }
+
+  /* camera */
+  idle+=dt;
+  if(T.spin&&!drag)camD.az+=dt*.18;
+  var kc=1-Math.exp(-dt*7);
+  ['az','el','rad','tx','ty','tz'].forEach(function(p){cam[p]+=(camD[p]-cam[p])*kc});
+  var aspect=camera.aspect,rr=cam.rad*(camD.rad>10?Math.max(1,1.55/aspect):1+expl*.55);
+  camera.position.set(cam.tx+Math.sin(cam.az)*Math.cos(cam.el)*rr,cam.ty+Math.sin(cam.el)*rr,cam.tz+Math.cos(cam.az)*Math.cos(cam.el)*rr);
+  camera.lookAt(cam.tx,cam.ty,cam.tz);
+
+  /* labels */
+  var showL=S.labels||expl>.25;
+  var cw=stage.clientWidth,ch=stage.clientHeight;
+  Object.keys(P).forEach(function(id){
+    var p=P[id];if(!p.lab)return;
+    worldOf(p.group,tmpV);tmpV.y+=.25;tmpV.project(camera);
+    var vis=showL&&(eff>.1||S.mode!=='closed')&&tmpV.z<1;
+    p.lab.classList.toggle('show',vis);
+    if(vis){p.lab.style.left=((tmpV.x*.5+.5)*cw)+'px';p.lab.style.top=((-tmpV.y*.5+.5)*ch-6)+'px'}
+  });
+  if(now-inspTick>140){inspTick=now;updateInspect()}
+  $('fwbadge').style.borderColor=awake?'#e3a72f':'#3d5e4a';
+  $('fwMa').textContent=S.dead?'0 mA':(S.mAshow<1?S.mAshow.toFixed(2):S.mAshow.toFixed(0))+' mA';
+  renderer.render(scene,camera);
+}
+
+/* ====================== PUBLIC API ====================== */
+T={
+  spin:false,
+  setBeh:function(){},
+  setMode:function(m){},
+  setOffline:function(){},
+  glow:function(id,c,v){var p=P[id];if(!p)return;p.gc.setRGB(c[0],c[1],c[2]);p.level=v;p.fast=id==='esp32'?.5:.7},
+  led:function(){},
+  packet:function(dur,multi){
+    worldOf(esp,tmpV);pk.from.copy(tmpV);worldOf(rbox,tmpV);pk.to.copy(tmpV);
+    pk.mid.set((pk.from.x+pk.to.x)/2,Math.max(pk.from.y,pk.to.y)+2.2,(pk.from.z+pk.to.z)/2);
+    pk.t=0;pk.dur=dur;
+    worldOf(esp,tmpV);
+    waves.forEach(function(w,i){setTimeout(function(){w.t=0;w.src=pk.from.clone()},i*220)});
+  },
+  select:function(id,fly){
+    S.selected=id;updateInspect();
+    var internal=['esp32','mpu','ds18b20','battery','tp4056'].indexOf(id)>=0;
+    if(internal&&S.mode==='closed')setMode('open');
+    if(fly){
+      worldOf(P[id].group,tmpV);camD.tx=tmpV.x;camD.ty=tmpV.y;camD.tz=tmpV.z;camD.rad=3.2;camD.az=1.4;camD.el=-.5;
+      ['vCow','vCollar','vInside'].forEach(function(i){$(i).classList.remove('act')});
+    }
+    [].forEach.call($('partBtns').children,function(b){b.style.outline=b.dataset.p===id?'2px solid var(--amber)':'none'});
+  }
+};
+setView('cow');updateInspect();
+requestAnimationFrame(function(n){last=n;t0=n;frame(n)});
+}
+
+/* =====================================================================
+   START
+   ===================================================================== */
+function start(){
+  if(window.THREE){
+    try{build3D()}catch(err){console.error(err);T=null;$('nogl').style.display='flex'}
+  }else{$('nogl').style.display='flex'}
+  if(!T){ /* no 3D: keep the simulation running */
+    var l=performance.now();(function loop(n){requestAnimationFrame(loop);var dt=Math.min(.05,(n-l)/1000);l=n;stepSim(dt);stepCycle(dt)})(l);
+  }
+  log('collar booted · firmware v1.0');
+  log('Wi-Fi ready · cow #101 (Bella)');
+  renderApp();renderHerd();
+  S.phaseIdx=-1;S.cy=PERIOD*.0;
+}
+start();
+})();
+</script>
+</body>
+</html>
